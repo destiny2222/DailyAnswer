@@ -9,6 +9,11 @@ import devo7 from '@/assets/images/devo/7.jpg';
 import CustomAlert from "@/components/CustomAlert";
 import SubscriptionModal from "@/components/SubscriptionModal";
 import { ApiError } from '@/utils/api';
+import {
+  showAudioNotification,
+  stopAudioNotification,
+  subscribeAudioNotificationActions,
+} from '@/utils/audioNotification';
 import { formatDateLong, safeParseDate } from '@/utils/date';
 import { Ionicons } from '@expo/vector-icons';
 import { setAudioModeAsync } from 'expo-audio';
@@ -99,9 +104,15 @@ const DevotionalDetail = () => {
 
   // Audio state management
   const [currentChunkIndex, setCurrentChunkIndex] = useState(0);
+  const currentChunkIndexRef = useRef(0);
   const chunksRef = useRef<string[]>([]);
   const isSpeakingRef = useRef(false);
   const isPausedRef = useRef(false);
+  const devotionalTitleRef = useRef<string>("Daily Answer Audio");
+
+  useEffect(() => {
+    devotionalTitleRef.current = devotional?.title?.trim() || "Daily Answer Audio";
+  }, [devotional?.title]);
 
   useEffect(() => {
     if (rawId) {
@@ -110,11 +121,52 @@ const DevotionalDetail = () => {
     }
 
     return () => {
-      // Cleanup speech when component unmounts
+      // Cleanup speech and media notification when component unmounts
       Speech.stop();
+      stopAudioNotification();
       isSpeakingRef.current = false;
+      isPausedRef.current = false;
     };
   }, [rawId]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAudioNotificationActions((action) => {
+      if (action === "pause") {
+        if (isSpeakingRef.current && !isPausedRef.current) {
+          Speech.stop();
+          setIsPaused(true);
+          isPausedRef.current = true;
+          showAudioNotification({
+            title: devotionalTitleRef.current,
+            artist: "The Daily Answer",
+            isPlaying: false,
+          });
+        }
+      } else if (action === "play") {
+        if (isSpeakingRef.current && isPausedRef.current) {
+          setIsPaused(false);
+          isPausedRef.current = false;
+          showAudioNotification({
+            title: devotionalTitleRef.current,
+            artist: "The Daily Answer",
+            isPlaying: true,
+          });
+          speakChunk(currentChunkIndexRef.current);
+        }
+      } else if (action === "stop") {
+        Speech.stop();
+        stopAudioNotification();
+        setIsSpeaking(false);
+        setIsPaused(false);
+        isSpeakingRef.current = false;
+        isPausedRef.current = false;
+        currentChunkIndexRef.current = 0;
+        setCurrentChunkIndex(0);
+      }
+    });
+
+    return unsubscribe;
+  }, []);
 
   const setupAudio = async () => {
     try {
@@ -268,14 +320,17 @@ const DevotionalDetail = () => {
   const speakChunk = (index: number) => {
     if (index >= chunksRef.current.length) {
       // All chunks done
+      stopAudioNotification();
       setIsSpeaking(false);
       setIsPaused(false);
+      currentChunkIndexRef.current = 0;
       setCurrentChunkIndex(0);
       isSpeakingRef.current = false;
       isPausedRef.current = false;
       return;
     }
 
+    currentChunkIndexRef.current = index;
     setCurrentChunkIndex(index);
 
     Speech.speak(chunksRef.current[index], {
@@ -297,14 +352,19 @@ const DevotionalDetail = () => {
         // Don't auto-advance — let the user control it
       },
       onError: () => {
+        stopAudioNotification();
         setIsSpeaking(false);
+        setIsPaused(false);
         isSpeakingRef.current = false;
+        isPausedRef.current = false;
       },
     });
   };
 
   const handlePlayPause = async () => {
     if (!devotional) return;
+
+    const notificationTitle = devotional.title?.trim() || "Daily Answer Audio";
 
     if (isSpeaking && !isPaused) {
       // Pause
@@ -315,12 +375,22 @@ const DevotionalDetail = () => {
       }
       setIsPaused(true);
       isPausedRef.current = true;
+      showAudioNotification({
+        title: notificationTitle,
+        artist: "The Daily Answer",
+        isPlaying: false,
+      });
     } else if (isSpeaking && isPaused) {
       // Resume
       setIsPaused(false);
       isPausedRef.current = false;
+      await showAudioNotification({
+        title: notificationTitle,
+        artist: "The Daily Answer",
+        isPlaying: true,
+      });
       if (Platform.OS === 'android') {
-        speakChunk(currentChunkIndex);
+        speakChunk(currentChunkIndexRef.current);
       } else {
         Speech.resume();
       }
@@ -337,17 +407,25 @@ const DevotionalDetail = () => {
       isSpeakingRef.current = true;
       isPausedRef.current = false;
       setIsPaused(false);
+      currentChunkIndexRef.current = 0;
       setCurrentChunkIndex(0);
+      await showAudioNotification({
+        title: notificationTitle,
+        artist: "The Daily Answer",
+        isPlaying: true,
+      });
       speakChunk(0);
     }
   };
 
   const handleStop = () => {
     Speech.stop();
+    stopAudioNotification();
     setIsSpeaking(false);
     setIsPaused(false);
     isSpeakingRef.current = false;
     isPausedRef.current = false;
+    currentChunkIndexRef.current = 0;
     setCurrentChunkIndex(0);
   };
 
@@ -451,6 +529,7 @@ const DevotionalDetail = () => {
       <View className="flex-row items-center  justify-between px-4 py-3 bg-white border-b border-gray-200">
         <TouchableOpacity onPress={() => {
           Speech.stop();
+          stopAudioNotification();
           router.back();
         }}>
           <Ionicons name="arrow-back" size={32} color="#333" />

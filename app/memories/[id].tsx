@@ -23,6 +23,11 @@ import * as Clipboard from 'expo-clipboard';
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
 import CustomAlert from "@/components/CustomAlert";
+import {
+  showAudioNotification,
+  stopAudioNotification,
+  subscribeAudioNotificationActions,
+} from "@/utils/audioNotification";
 
 const MemoryDetails = () => {
   const { id } = useLocalSearchParams();
@@ -38,7 +43,22 @@ const MemoryDetails = () => {
 
   useEffect(() => {
     loadMemory();
+    return () => {
+      Speech.stop();
+      stopAudioNotification();
+    };
   }, [id]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAudioNotificationActions((action) => {
+      if (action === "pause" || action === "stop") {
+        Speech.stop();
+        stopAudioNotification();
+        setIsSpeaking(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     if (memory) {
@@ -135,6 +155,7 @@ const MemoryDetails = () => {
   const handlePlayPause = async () => {
     if (isSpeaking) {
       Speech.stop();
+      stopAudioNotification();
       setIsSpeaking(false);
     } else {
       if (!memory?.verse_text) return;
@@ -145,11 +166,28 @@ const MemoryDetails = () => {
         ? `${verseText}. ${notesText}`
         : verseText;
 
+      const verseRef = extractVerseReference(verseText);
+      const title = verseRef ? `Memory Verse • ${verseRef}` : "Daily Answer Audio";
+
       setIsSpeaking(true);
+      await showAudioNotification({
+        title,
+        artist: "The Daily Answer",
+        isPlaying: true,
+      });
       Speech.speak(textToSpeak, {
-        onDone: () => setIsSpeaking(false),
-        onStopped: () => setIsSpeaking(false),
-        onError: () => setIsSpeaking(false),
+        onDone: () => {
+          stopAudioNotification();
+          setIsSpeaking(false);
+        },
+        onStopped: () => {
+          stopAudioNotification();
+          setIsSpeaking(false);
+        },
+        onError: () => {
+          stopAudioNotification();
+          setIsSpeaking(false);
+        },
       });
     }
   };

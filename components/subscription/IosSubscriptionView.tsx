@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Linking,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -13,6 +14,9 @@ import { Ionicons } from "@expo/vector-icons";
 import logoImage from "@/assets/images/logo.jpeg";
 import CustomAlert from "@/components/CustomAlert";
 import { useAppleIap } from "@/hooks/useAppleIap";
+
+const TERMS_URL = "https://thedailyanswer.org/terms-of-service";
+const PRIVACY_URL = "https://thedailyanswer.org/privacy-policy";
 
 interface IosSubscriptionViewProps {
   onBack: () => void;
@@ -229,6 +233,22 @@ export const IosSubscriptionView: React.FC<IosSubscriptionViewProps> = ({
           <Text className="text-slate-500 text-xs text-center leading-relaxed">
             Subscriptions auto-renew unless cancelled at least 24 hours before the current period ends. Manage your subscriptions anytime in your Apple ID Account Settings.
           </Text>
+
+          <View className="flex-row justify-center mt-4">
+            <Text
+              onPress={() => Linking.openURL(TERMS_URL)}
+              className="text-pink-400 text-xs font-semibold underline"
+            >
+              Terms of Use (EULA)
+            </Text>
+            <Text className="text-slate-500 text-xs mx-2">•</Text>
+            <Text
+              onPress={() => Linking.openURL(PRIVACY_URL)}
+              className="text-pink-400 text-xs font-semibold underline"
+            >
+              Privacy Policy
+            </Text>
+          </View>
         </View>
       </ScrollView>
 

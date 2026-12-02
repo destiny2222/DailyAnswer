@@ -72,7 +72,8 @@
           }
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "./plugins/withAndroidFixes"
     ],
     "experiments": {
       "typedRoutes": true,
