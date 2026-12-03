@@ -65,7 +65,10 @@
         "expo-build-properties",
         {
           "android": {
-            "allowBackup": false
+            "allowBackup": false,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.thedailyanswer.DevotionalAudioModule { *; }\n-keep class com.thedailyanswer.DevotionalAudioPackage { *; }\n-keep class com.thedailyanswer.DevotionalAudioService { *; }\n-dontwarn com.stripe.android.pushProvisioning.**"
           },
           "ios": {
             "deploymentTarget": "15.1"

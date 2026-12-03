@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   withAndroidManifest,
+  withAndroidStyles,
   withAppBuildGradle,
   withDangerousMod,
   withGradleProperties,
@@ -153,6 +154,10 @@ function withGradleCleanAndMemoryFixes(config) {
     if (!config.modResults.contents.includes(CXX_CLEAN_MARKER)) {
       config.modResults.contents += CXX_CLEAN_SNIPPET;
     }
+    config.modResults.contents = config.modResults.contents.replace(
+      'getDefaultProguardFile("proguard-android.txt")',
+      'getDefaultProguardFile("proguard-android-optimize.txt")'
+    );
     return config;
   });
 
@@ -176,9 +181,29 @@ function withGradleCleanAndMemoryFixes(config) {
   return config;
 }
 
+function withEdgeToEdgeStylesCleanup(config) {
+  const deprecatedStyleItems = new Set([
+    "android:statusBarColor",
+    "android:navigationBarColor",
+  ]);
+
+  return withAndroidStyles(config, (config) => {
+    const styles = config.modResults.resources?.style || [];
+    for (const style of styles) {
+      if (style.$?.name === "AppTheme" && Array.isArray(style.item)) {
+        style.item = style.item.filter(
+          (item) => !deprecatedStyleItems.has(item.$?.name)
+        );
+      }
+    }
+    return config;
+  });
+}
+
 module.exports = function withAndroidFixes(config) {
   config = withDevotionalAudioManifest(config);
   config = withDevotionalAudioNativeFiles(config);
   config = withGradleCleanAndMemoryFixes(config);
+  config = withEdgeToEdgeStylesCleanup(config);
   return config;
 };
