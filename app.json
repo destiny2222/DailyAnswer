@@ -29,8 +29,6 @@
         "INTERNET",
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
@@ -55,7 +53,6 @@
       [
         "@stripe/stripe-react-native",
         {
-          "merchantIdentifier": "merchant.com.thedailyanswer",
           "enableGooglePay": false
         }
       ],
@@ -65,11 +62,18 @@
         "expo-build-properties",
         {
           "android": {
-            "allowBackup": false
+            "allowBackup": false,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.thedailyanswer.DevotionalAudioModule { *; }\n-keep class com.thedailyanswer.DevotionalAudioPackage { *; }\n-keep class com.thedailyanswer.DevotionalAudioService { *; }\n-dontwarn com.stripe.android.pushProvisioning.**"
+          },
+          "ios": {
+            "deploymentTarget": "15.1"
           }
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "./plugins/withAndroidFixes"
     ],
     "experiments": {
       "typedRoutes": true,

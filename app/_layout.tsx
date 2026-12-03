@@ -49,10 +49,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <StripeProvider 
-        publishableKey={STRIPE_PUBLISHABLE_KEY}
-        merchantIdentifier="merchant.com.thedailyanswer"
-      >
+      <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
         <Stack screenOptions={{ headerShown: false }}/>
       </StripeProvider>
     </AuthProvider>
