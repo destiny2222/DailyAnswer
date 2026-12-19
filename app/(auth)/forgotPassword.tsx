@@ -59,7 +59,7 @@ const ForgotPassword = () => {
     try {
       setLoading(true);
       const response = await apiRequest<{ success: boolean; message: string }>(
-        "/send-reset-otp",
+        "/auth/send-reset-otp",
         {
           method: "POST",
           body: { 
@@ -119,7 +119,7 @@ const ForgotPassword = () => {
     try {
       setLoading(true);
       const response = await apiRequest<{ success: boolean; message: string }>(
-        "/reset-password",
+        "/auth/reset-password",
         {
           method: "POST",
           body: {

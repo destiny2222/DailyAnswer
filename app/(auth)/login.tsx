@@ -86,7 +86,7 @@ const Login = () => {
     try {
       setLoading(true);
 
-      const response = await apiRequest<LoginResponse>("/login", {
+      const response = await apiRequest<LoginResponse>("/auth/login", {
         method: "POST",
         body: {
           email,
@@ -166,7 +166,7 @@ const Login = () => {
 
     try {
       setLoading(true);
-      const response = await apiRequest<LoginVerifyResponse>("/verify-login-otp", {
+      const response = await apiRequest<LoginVerifyResponse>("/auth/verify-login-otp", {
         method: "POST",
         body: { email, otp },
         auth: false,
@@ -206,7 +206,7 @@ const Login = () => {
 
     try {
       setLoading(true);
-      await apiRequest("/resend-otp", {
+      await apiRequest("/auth/resend-otp", {
         method: "POST",
         body: { email, type: "login" },
         auth: false,

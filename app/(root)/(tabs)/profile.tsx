@@ -108,7 +108,7 @@ const Profile = () => {
           style: "destructive",
           onPress: async () => {
             try {
-              await apiEndpoint("/profile/delete", { method: "DELETE" });
+              await apiEndpoint("/users/profile/delete", { method: "DELETE" });
               await SecureStore.deleteItemAsync("access_token");
               setUser(null);
               

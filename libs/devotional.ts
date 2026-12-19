@@ -52,7 +52,7 @@ export const fetchDevotionals = async (
 export const detailDevotional = async (id: string): Promise<Devotional> => {
   try {
     const response = (await apiRequest(
-      `/devotional/${id}/details`,
+      `/users/devotional/${id}/details`,
     )) as DevotionalDetailResponse;
     return response.data;
   } catch (error) {

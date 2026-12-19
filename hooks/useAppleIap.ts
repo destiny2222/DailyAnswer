@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useRef } from "react";
-import { useIAP } from "expo-iap";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  finishTransaction as finishIapTransaction,
+  getAvailablePurchases as fetchAvailablePurchases,
+  useIAP,
+} from "expo-iap";
 import type { Purchase } from "expo-iap";
 import { apiRequest } from "@/utils/api";
 import { useGlobalContext } from "@/utils/auth";
@@ -31,6 +35,7 @@ export const useAppleIap = (): AppleIapState => {
   >(null);
   const activeProductId = useRef<string | null>(null);
   const isProcessingRef = useRef(false);
+  const [isFetchingProducts, setIsFetchingProducts] = useState(false);
 
   // ─── Verify a purchase with the backend and finish the transaction ───────────
   const verifyAndFinish = useCallback(
@@ -54,7 +59,7 @@ export const useAppleIap = (): AppleIapState => {
           }
         );
 
-        await finishTransaction({ purchase, isConsumable: false });
+        await finishIapTransaction({ purchase, isConsumable: false });
 
         if (response.success) {
           await refetchUser();
@@ -71,7 +76,7 @@ export const useAppleIap = (): AppleIapState => {
         // Always attempt to finish even if verification fails, to prevent
         // the transaction from getting stuck in the queue.
         try {
-          await finishTransaction({ purchase, isConsumable: false });
+          await finishIapTransaction({ purchase, isConsumable: false });
         } catch {}
         return { success: false, error: e?.message || "Server verification error." };
       }
@@ -85,9 +90,6 @@ export const useAppleIap = (): AppleIapState => {
     subscriptions,
     fetchProducts,
     requestPurchase,
-    finishTransaction,
-    getAvailablePurchases,
-    availablePurchases,
   } = useIAP({
     onPurchaseSuccess: async (purchase: Purchase) => {
       console.log("[Apple IAP] purchaseUpdatedListener:", purchase);
@@ -153,13 +155,23 @@ export const useAppleIap = (): AppleIapState => {
   // ─── Load subscription products ──────────────────────────────────────────────
   const refreshProducts = useCallback(async () => {
     try {
+      setIsFetchingProducts(true);
       console.log("[Apple IAP] Fetching products...");
       await fetchProducts({ skus: SUBSCRIPTION_SKUS, type: "subs" });
       console.log("[Apple IAP] fetchProducts call completed successfully.");
     } catch (err: any) {
       console.error("[Apple IAP] fetchProducts ERROR:", err);
+    } finally {
+      setIsFetchingProducts(false);
     }
   }, [fetchProducts]);
+
+  // Automatically fetch subscription products once the IAP connection is ready
+  useEffect(() => {
+    if (connected) {
+      refreshProducts();
+    }
+  }, [connected, refreshProducts]);
 
   // ─── Trigger a subscription purchase ────────────────────────────────────────
   const purchaseThreeMonths = useCallback(async (): Promise<{
@@ -214,9 +226,11 @@ export const useAppleIap = (): AppleIapState => {
   }> => {
     try {
       isProcessingRef.current = true;
-      await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
+      const purchases = await fetchAvailablePurchases({
+        onlyIncludeActiveItemsIOS: true,
+      });
 
-      const activeIap = availablePurchases.find(
+      const activeIap = purchases.find(
         (p) =>
           p.productId === PRODUCT_ID_3MONTHS ||
           p.productId === PRODUCT_ID_MONTHLY ||
@@ -250,7 +264,7 @@ export const useAppleIap = (): AppleIapState => {
       // Fallback: re-check subscription status from backend
       await refetchUser();
       const profile = await apiRequest<{ success: boolean; data: { has_paid: boolean } }>(
-        "/profile",
+        "/users/profile",
         { auth: true }
       );
 
@@ -269,11 +283,11 @@ export const useAppleIap = (): AppleIapState => {
     } finally {
       isProcessingRef.current = false;
     }
-  }, [getAvailablePurchases, availablePurchases, refetchUser, setHasPaid]);
+  }, [refetchUser, setHasPaid]);
 
   return {
     threeMonthsProduct,
-    isLoading: !connected,
+    isLoading: !connected || isFetchingProducts,
     isProcessing: isProcessingRef.current,
     purchaseThreeMonths,
     restorePurchases,

@@ -95,7 +95,7 @@ const handleImageUpload = async (uri: string) => {
       success: boolean;
       message: string;
       data: any;
-    }>("/profile/change-image", {
+    }>("/users/profile/change-image", {
       method: "POST",
       body: formData,
     });
@@ -145,7 +145,7 @@ const handleImageUpload = async (uri: string) => {
   const handleUpdateProfile = async () => {
     setLoading(true);
     try {
-      const response = await apiRequest('/profile/update', {
+      const response = await apiRequest('/users/profile/update', {
         method: 'PUT',
         body: {
           name,

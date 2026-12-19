@@ -69,7 +69,8 @@
           }
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "./plugins/withMinimumPodDeploymentTarget"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -81,9 +82,7 @@
         "projectId": "7bbf0ff1-b3f5-4ae2-8ff8-6d41d3994c1f"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/7bbf0ff1-b3f5-4ae2-8ff8-6d41d3994c1f"
     }

@@ -119,7 +119,7 @@ const SignUp = () => {
     try {
       setLoading(true);
 
-      const response = await apiRequest<RegisterResponse>("/register", {
+      const response = await apiRequest<RegisterResponse>("/auth/register", {
         method: "POST",
         body: {
           name: fullName,
@@ -197,7 +197,7 @@ const SignUp = () => {
 
     try {
       setLoading(true);
-      const response = await apiRequest<RegistrationVerifyResponse>("/verify-registration-otp", {
+      const response = await apiRequest<RegistrationVerifyResponse>("/auth/verify-registration-otp", {
         method: "POST",
         body: { email, otp },
         auth: false,
@@ -236,7 +236,7 @@ const SignUp = () => {
 
     try {
       setLoading(true);
-      await apiRequest("/resend-otp", {
+      await apiRequest("/auth/resend-otp", {
         method: "POST",
         body: { email, type: "registration" },
         auth: false,
